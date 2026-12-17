@@ -429,6 +429,11 @@ class zabbix::proxy (
 
   # Controlling the 'zabbix-proxy' service
   if $manage_service {
+    $database_dependency = $manage_database ? {
+      true    => [Class['zabbix::database']],
+      default => [],
+    }
+
     service { $proxy_service_name:
       ensure     => running,
       hasstatus  => true,
@@ -436,14 +441,12 @@ class zabbix::proxy (
       enable     => true,
       subscribe  => [
         File[$proxy_configfile_path],
-        Class['zabbix::database'],
-      ],
+      ] + $database_dependency,
       require    => [
         Package["zabbix-proxy-${db}"],
         File[$include_dir],
         File[$proxy_configfile_path],
-        Class['zabbix::database'],
-      ],
+      ] + $database_dependency,
     }
   }
 
