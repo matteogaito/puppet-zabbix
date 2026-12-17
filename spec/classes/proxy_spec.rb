@@ -143,6 +143,15 @@ describe 'zabbix::proxy' do
         it { is_expected.to contain_class('zabbix::database').with_zabbix_proxy_ip('127.0.0.1') }
       end
 
+      context 'when the SQLite database is managed outside Puppet' do
+        let(:params) do
+          super().merge(database_type: 'sqlite', manage_database: false)
+        end
+
+        it { is_expected.to compile.with_all_deps }
+        it { is_expected.not_to contain_class('zabbix::database') }
+      end
+
       context 'when declaring manage_firewall is true' do
         let(:params) do
           {
