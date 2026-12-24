@@ -393,6 +393,12 @@ class zabbix::agent (
   # the agent doesn't work perfectly fine with selinux
   # https://support.zabbix.com/browse/ZBX-11631
   if fact('os.selinux.enabled') == true and $manage_selinux {
+    if fact('os.family') == 'RedHat' and fact('os.release.major') == '10' {
+      # EL10 ships the base Zabbix types separately from the targeted policy.
+      ensure_packages(['zabbix-selinux-policy'])
+      Class['zabbix::repo'] -> Package['zabbix-selinux-policy'] -> Selinux::Module['zabbix-agent']
+    }
+
     selinux::module { 'zabbix-agent':
       ensure     => 'present',
       content_te => template('zabbix/selinux/zabbix-agent.te.erb'),

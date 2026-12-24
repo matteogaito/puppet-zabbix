@@ -60,6 +60,28 @@ describe 'zabbix::agent' do
       # package = facts[:os]['family'] == 'Gentoo' ? 'zabbix' : 'zabbix-agent'
       # service = facts[:os]['family'] == 'Gentoo' ? 'zabbix-agentd' : 'zabbix-agent'
 
+      if facts[:os]['name'] == 'Rocky' && facts[:os]['release']['major'] == '9'
+        it { is_expected.not_to contain_package('zabbix-selinux-policy') }
+
+        context 'with SELinux enabled on Rocky Linux 10' do
+          let(:facts) do
+            original = super()
+            os_facts = original[:os]
+            original.merge(os: os_facts.merge(
+              'release' => os_facts['release'].merge('major' => '10', 'full' => '10.3'),
+              'selinux' => { 'enabled' => true },
+            ))
+          end
+
+          it { is_expected.to compile.with_all_deps }
+          it do
+            is_expected.to contain_package('zabbix-selinux-policy')
+              .that_requires('Class[zabbix::repo]')
+              .that_comes_before('Selinux::Module[zabbix-agent]')
+          end
+        end
+      end
+
       context 'with all defaults' do
         it { is_expected.to contain_selinux__module('zabbix-agent') } if facts[:os]['family'] == 'RedHat'
         it { is_expected.to contain_apt__source('zabbix').with_key('name' => 'zabbix-official-repo.asc', 'source' => 'https://repo.zabbix.com/zabbix-official-repo.key') } if facts[:os]['family'] == 'Debian'
